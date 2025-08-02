@@ -1,0 +1,449 @@
+// DartPad లో రన్ చేయడానికి పూర్తి యాప్ కోడ్
+import 'package:flutter/material.dart';
+import 'dart:io'; // ఫైల్స్ కోసం
+import 'package:image_picker/image_picker.dart'; // ఫోటోల కోసం
+
+// STEP 1: Models
+class AppUser {
+  final String id;
+  final String name;
+  final String role; // 'Staff' or 'Student'
+  String? imagePath; // ఫోటో పాత్
+  bool isPresent;
+
+  AppUser({
+    required this.id,
+    required this.name,
+    required this.role,
+    this.imagePath,
+    this.isPresent = false,
+  });
+}
+
+// STEP 2: Dummy Data (Mutable)
+class DummyData {
+  static List<AppUser> staffList = [
+    AppUser(id: 'S01', name: 'శ్రీనివాస్ రావు', role: 'Staff'),
+    AppUser(id: 'S02', name: 'లక్ష్మి ప్రసన్న', role: 'Staff'),
+  ];
+
+  static List<AppUser> studentList = [
+    AppUser(id: 'T001', name: 'అర్జున్', role: 'Student'),
+    AppUser(id: 'T002', name: 'భార్గవి', role: 'Student'),
+    AppUser(id: 'T003', name: 'చైతన్య', role: 'Student'),
+  ];
+  
+  // కొత్త యూజర్‌ను జోడించడానికి ఫంక్షన్
+  static void addUser(AppUser user) {
+    if (user.role == 'Staff') {
+      staffList.add(user);
+    } else {
+      studentList.add(user);
+    }
+  }
+}
+
+// STEP 3: Main App Entry
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Attendance App',
+      theme: ThemeData(
+        primarySwatch: Colors.indigo,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      home: const LoginScreen(), // యాప్ లాగిన్ స్క్రీన్‌తో మొదలవుతుంది
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+// STEP 4: Screen Widgets
+
+// 4.1 Login Screen
+class LoginScreen extends StatelessWidget {
+  const LoginScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.indigo.shade50,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.school, size: 80, color: Colors.indigo),
+              const SizedBox(height: 20),
+              const Text('FRS Attendance Portal', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 40),
+              TextField(
+                decoration: InputDecoration(
+                  labelText: 'Username',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: const Icon(Icons.person),
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: const Icon(Icons.lock),
+                ),
+              ),
+              const SizedBox(height: 40),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => const HomeScreen()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Login', style: TextStyle(fontSize: 18)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// 4.2 Home Screen
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget buildMenuCard({
+        required IconData icon,
+        required String title,
+        required Color color,
+        required VoidCallback onTap,
+    }) {
+        return Card(
+            elevation: 4.0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
+            color: color.withOpacity(0.8),
+            child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(15.0),
+                child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                    Icon(icon, size: 40, color: Colors.black87),
+                    const SizedBox(height: 10),
+                    Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+                ),
+            ),
+        );
+    }
+    
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('DSE - FRS (Simulation)'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const LoginScreen()),
+              );
+            },
+          )
+        ],
+      ),
+      body: GridView.count(
+        padding: const EdgeInsets.all(16),
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        children: [
+           buildMenuCard(
+            icon: Icons.person_add,
+            title: 'New Registration',
+            color: Colors.teal.shade100,
+            onTap: () {
+               Navigator.push(context, MaterialPageRoute(builder: (context) => const RegistrationScreen()));
+            },
+          ),
+          buildMenuCard(
+            icon: Icons.fact_check,
+            title: 'Staff Attendance',
+            color: Colors.lightBlue.shade100,
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen(role: 'Staff')));
+            },
+          ),
+          buildMenuCard(
+            icon: Icons.co_present,
+            title: 'Student Attendance',
+            color: Colors.purple.shade100,
+            onTap: () {
+               Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen(role: 'Student')));
+            },
+          ),
+          buildMenuCard(
+            icon: Icons.article,
+            title: 'Detailed Report',
+            color: Colors.orange.shade100,
+            onTap: () {
+               Navigator.push(context, MaterialPageRoute(builder: (context) => const ReportScreen()));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// 4.3 Registration Screen
+class RegistrationScreen extends StatefulWidget {
+  const RegistrationScreen({super.key});
+
+  @override
+  _RegistrationScreenState createState() => _RegistrationScreenState();
+}
+
+class _RegistrationScreenState extends State<RegistrationScreen> {
+  final _nameController = TextEditingController();
+  final _idController = TextEditingController();
+  String _role = 'Student';
+  XFile? _imageFile;
+
+  Future<void> _pickImage() async {
+    final ImagePicker picker = ImagePicker();
+    // Use camera or gallery
+    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+    setState(() {
+      _imageFile = image;
+    });
+  }
+
+  void _registerUser() {
+    if (_nameController.text.isNotEmpty && _idController.text.isNotEmpty) {
+      final newUser = AppUser(
+        id: _idController.text,
+        name: _nameController.text,
+        role: _role,
+        imagePath: _imageFile?.path,
+      );
+      DummyData.addUser(newUser);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${_nameController.text} registered successfully!')),
+      );
+      Navigator.pop(context);
+    } else {
+       ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all fields')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('New Registration')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: GestureDetector(
+                onTap: _pickImage,
+                child: CircleAvatar(
+                  radius: 60,
+                  backgroundColor: Colors.grey.shade300,
+                  backgroundImage: _imageFile != null ? FileImage(File(_imageFile!.path)) : null,
+                  child: _imageFile == null
+                      ? const Icon(Icons.camera_alt, size: 50, color: Colors.grey)
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(labelText: 'Full Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _idController,
+              decoration: const InputDecoration(labelText: 'ID (e.g., T021)'),
+            ),
+            const SizedBox(height: 20),
+            const Text('Role', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            DropdownButton<String>(
+              value: _role,
+              isExpanded: true,
+              items: ['Student', 'Staff'].map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(value),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                setState(() {
+                  _role = newValue!;
+                });
+              },
+            ),
+            const SizedBox(height: 40),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _registerUser,
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                child: const Text('Register'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+// 4.4 Attendance Screen (No changes)
+class AttendanceScreen extends StatefulWidget {
+  final String role;
+
+  const AttendanceScreen({super.key, required this.role});
+
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  late List<AppUser> userList;
+
+  @override
+  void initState() {
+    super.initState();
+    userList = widget.role == 'Staff' ? DummyData.staffList : DummyData.studentList;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${widget.role} Attendance'),
+        backgroundColor: Colors.teal,
+      ),
+      body: ListView.builder(
+        itemCount: userList.length,
+        itemBuilder: (context, index) {
+          final user = userList[index];
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: CheckboxListTile(
+              title: Text(user.name),
+              subtitle: Text(user.id),
+              value: user.isPresent,
+              onChanged: (bool? value) {
+                setState(() {
+                  user.isPresent = value!;
+                });
+              },
+              secondary: CircleAvatar(
+                 backgroundImage: user.imagePath != null ? FileImage(File(user.imagePath!)) : null,
+                 child: user.imagePath == null ? const Icon(Icons.person) : null,
+              ),
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Attendance Saved Successfully!')),
+          );
+          Navigator.pop(context);
+        },
+        icon: const Icon(Icons.save),
+        label: const Text("Save Attendance"),
+        backgroundColor: Colors.teal,
+      ),
+    );
+  }
+}
+
+// 4.5 Report Screen (No changes)
+class ReportScreen extends StatelessWidget {
+  const ReportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final allUsers = [...DummyData.staffList, ...DummyData.studentList];
+    final presentUsers = allUsers.where((user) => user.isPresent).toList();
+    final absentUsers = allUsers.where((user) => !user.isPresent).toList();
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Attendance Report'),
+          backgroundColor: Colors.indigo,
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.check_circle), text: 'Present'),
+              Tab(icon: Icon(Icons.cancel), text: 'Absent'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _buildUserList(presentUsers, Colors.green),
+            _buildUserList(absentUsers, Colors.red),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserList(List<AppUser> users, Color color) {
+    if (users.isEmpty) {
+      return const Center(child: Text("No one here."));
+    }
+    return ListView.builder(
+      itemCount: users.length,
+      itemBuilder: (context, index) {
+        final user = users[index];
+        return ListTile(
+          leading: CircleAvatar(
+            backgroundColor: color,
+            backgroundImage: user.imagePath != null ? FileImage(File(user.imagePath!)) : null,
+            child: user.imagePath == null ? const Icon(Icons.person, color: Colors.white) : null,
+          ),
+          title: Text(user.name),
+          subtitle: Text(user.role),
+        );
+      },
+    );
+  }
+}
+
